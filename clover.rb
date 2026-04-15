@@ -160,7 +160,11 @@ class Clover < Roda
 
   plugin :conditional_sessions,
     key: "_Clover.session",
-    cookie_options: {secure: !(Config.development? || Config.test?)},
+    cookie_options: if ENV["AGENT_WEB_HOST"]
+      {secure: true, same_site: :none}
+    else
+      {secure: !(Config.development? || Config.test?)}
+    end,
     secret: Config.clover_session_secret do
       scope.web?
     end
@@ -186,7 +190,11 @@ class Clover < Roda
     csp.frame_src :self, "https://challenges.cloudflare.com"
     csp.connect_src :self
     csp.base_uri :none
-    csp.frame_ancestors :none
+    if ENV["AGENT_WEB_HOST"]
+      csp.frame_ancestors :self, "https://superconductor.com", "https://*.superconductor.com"
+    else
+      csp.frame_ancestors :none
+    end
   end
 
   logger = if ENV["RACK_ENV"] == "test"

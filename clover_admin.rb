@@ -73,13 +73,21 @@ class CloverAdmin < Roda
     csp.script_src :self # webauthn
     csp.form_action :self
     csp.base_uri :none
-    csp.frame_ancestors :none
+    if ENV["AGENT_WEB_HOST"]
+      csp.frame_ancestors :self, "https://superconductor.com", "https://*.superconductor.com"
+    else
+      csp.frame_ancestors :none
+    end
   end
 
   plugin :sessions,
     key: "_CloverAdmin.session",
     env_key: "clover.admin.session",
-    cookie_options: {secure: !(Config.development? || Config.test?)},
+    cookie_options: if ENV["AGENT_WEB_HOST"]
+      {secure: true, same_site: :none}
+    else
+      {secure: !(Config.development? || Config.test?)}
+    end,
     secret: OpenSSL::HMAC.digest("SHA512", Config.clover_session_secret, "admin-site")
 
   UBID_REGEXP = /\A[a-tv-z0-9]{26}\z/
